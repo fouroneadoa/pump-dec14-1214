@@ -13,7 +13,7 @@ import { runBot, type OrderInput } from './vendor/makefun-bot.ts';
 
 const SOL = 1_000_000_000;
 // --- entry shape ---
-const INIT_TARGET = 0.055 * SOL;      // ~2.2% of 10 SOL equity
+const INIT_TARGET = 0.04 * SOL;      // ~2.2% of 10 SOL equity
 const INIT_CAP = 0.30 * SOL;         // hard cap on the first ticket
 const MIN_TICKET = 0.035 * SOL;      // below this the 1% depth cap makes it dust
 const PROBE_TICKET = 0.02 * SOL;     // pace-keeper probe (>= 0.01 RT minimum)
@@ -202,7 +202,7 @@ await runBot({
       }
       // partial trims: bank spikes in steps
       if (!acted) {
-        const trims: Array<[number, number]> = [[1.12, 0.35], [1.28, 0.45], [1.60, 0.50], [2.20, 0.60]];
+        const trims: Array<[number, number]> = [[1.15, 0.30], [1.35, 0.40], [1.80, 0.50], [2.60, 0.60]];
         while (p.trimStage < trims.length && ratio >= trims[p.trimStage][0]) {
           if (pushSell(mint, hold.token_amount, trims[p.trimStage][1])) { p.lastOrderSlot = slot; acted = true; }
           p.trimStage++;
