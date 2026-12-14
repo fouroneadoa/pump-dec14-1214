@@ -19,11 +19,11 @@ const MIN_TICKET = 0.035 * SOL;      // below this the 1% depth cap makes it dus
 const PROBE_TICKET = 0.02 * SOL;     // pace-keeper probe (>= 0.01 RT minimum)
 const MIN_AGE_SLOTS = 25;            // let the first sniper churn settle
 const MAX_AGE_SLOTS = 30000;         // stale curves rarely restart cleanly
-const REAL_MIN = 3.5;                // SOL of real reserve: enough depth to exit
+const REAL_MIN = 10;                // SOL of real reserve: enough depth to exit
 const REAL_MAX = 58;                 // normal entries stay clear of graduation (85)
 const RIDE_REAL = 60;                // ride mode only from here, with banked trims
-const BURST_NET = 1.1;               // SOL net inflow over the burst window
-const BURST_BUYERS = 6;              // distinct buyers in the burst window
+const BURST_NET = 2.2;               // SOL net inflow over the burst window
+const BURST_BUYERS = 9;              // distinct buyers in the burst window
 const NEAR_HIGH = 0.90;              // price >= 90% of recent window high
 // --- position management ---
 const FAST_FAIL = 0.92;              // -8% fast-failure exit for dead entries
@@ -55,6 +55,7 @@ const exitedAt = new Map<string, number>();
 const entered = new Set<string>();
 let firstSlot = -1;
 let orderSeq = 0;
+let lastEntrySlot = -100000;
 
 function coinOf(mint: string, slot: number): Coin {
   let c = coins.get(mint);
@@ -224,7 +225,7 @@ await runBot({
     }
 
     // --- new entries from this batch's touched coins, best burst first ---
-    if (slotsFree > 0 && orders.length < maxOrders) {
+    if (slotsFree > 0 && orders.length < maxOrders && slot - lastEntrySlot >= 100) {
       const elapsed = Math.max(1, slot - firstSlot);
       // pace projection over a 6h window (~54k slots): probes if round-trips lag
       const projected = entered.size * (54000 / Math.max(elapsed, 1));
@@ -232,7 +233,7 @@ await runBot({
       interface Cand { mint: string; score: number; probe: boolean }
       const cands: Cand[] = [];
       for (const mint of touched) {
-        if (state.positions.has(mint) || pendingMints.has(mint)) continue;
+        if (state.positions.has(mint) || pendingMints.has(mint) || entered.has(mint)) continue;
         const c = coins.get(mint)!;
         if (c.complete || c.price <= 0) continue;
         const age = slot - (c.createdSlot ?? c.firstSlot);
@@ -248,7 +249,7 @@ await runBot({
         const nearHigh = hi > 0 && c.price >= NEAR_HIGH * hi;
         const accelerating = burst.net >= BURST_NET && burst.net >= 0.55 * Math.max(prior.net, 0);
         const dispersed = burst.buyers >= BURST_BUYERS && burst.buys >= burst.sells;
-        if (accelerating && dispersed && nearHigh && rise >= 1.04 && rise <= 2.6) {
+        if (accelerating && dispersed && nearHigh && rise >= 1.08 && rise <= 2.6) {
           const score = burst.net * Math.min(burst.buyers, 20) * Math.min(rise, 1.8);
           cands.push({ mint, score, probe: false });
         } else if (paceLagging && burst.net > 0.25 && burst.buyers >= 3 && nearHigh && c.real >= 2.2) {
@@ -264,7 +265,7 @@ await runBot({
         if (!cand.probe && amount < MIN_TICKET) continue;
         if (cand.probe && amount < 0.012 * SOL) continue;
         if (pushBuy(cand.mint, amount)) {
-          slotsFree--;
+          slotsFree--; lastEntrySlot = slot;
           entered.add(cand.mint);
           const c = coins.get(cand.mint)!;
           pos.set(cand.mint, { entrySlot: slot, peakRatio: 1, peakPrice: c.price, adds: 0, trimStage: 0, lastOrderSlot: slot, probe: cand.probe, banked: false });
