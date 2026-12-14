@@ -13,7 +13,7 @@ import { runBot, type OrderInput } from './vendor/makefun-bot.ts';
 
 const SOL = 1_000_000_000;
 // --- entry shape ---
-const INIT_TARGET = 0.08 * SOL;      // ~2.2% of 10 SOL equity
+const INIT_TARGET = 0.055 * SOL;      // ~2.2% of 10 SOL equity
 const INIT_CAP = 0.30 * SOL;         // hard cap on the first ticket
 const MIN_TICKET = 0.035 * SOL;      // below this the 1% depth cap makes it dust
 const PROBE_TICKET = 0.02 * SOL;     // pace-keeper probe (>= 0.01 RT minimum)
@@ -26,10 +26,10 @@ const BURST_NET = 4.5;               // SOL net inflow over the burst window
 const BURST_BUYERS = 12;              // distinct buyers in the burst window
 const NEAR_HIGH = 0.90;              // price >= 90% of recent window high
 // --- position management ---
-const FAST_FAIL = 0.92;              // -8% fast-failure exit for dead entries
-const FAST_FAIL_SLOTS = 45;
-const STOP = 0.79;                   // hard stop
-const MAX_COST = 0.62 * SOL;         // total cost ceiling per coin after pyramids
+const FAST_FAIL = 0.94;              // -8% fast-failure exit for dead entries
+const FAST_FAIL_SLOTS = 35;
+const STOP = 0.84;                   // hard stop
+const MAX_COST = 0.70 * SOL;         // total cost ceiling per coin after pyramids
 const MAX_ADDS = 2;
 const TIME_STOP_SLOTS = 9000;        // ~35 min: dead money leaves
 const HARD_TIME_SLOTS = 17000;
@@ -214,7 +214,7 @@ await runBot({
           && recent.net > 0.8 && c.real >= REAL_MIN && c.real < 72
           && Number(hold.cost_lamports) < MAX_COST && held >= 20) {
         const cap = Number(state.maxBuyLamports(mint));
-        const want = Math.min(p.adds === 0 ? 0.15 * SOL : 0.22 * SOL, MAX_COST - Number(hold.cost_lamports));
+        const want = Math.min(p.adds === 0 ? 0.17 * SOL : 0.26 * SOL, MAX_COST - Number(hold.cost_lamports));
         const amount = Math.min(want, cap * 0.72); // depth-cap: stay well inside 1% reserve
         if (amount >= 0.03 * SOL && pushBuy(mint, amount)) { p.adds++; p.lastOrderSlot = slot; }
       }
