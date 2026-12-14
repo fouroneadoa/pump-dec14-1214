@@ -1,7 +1,6 @@
 // SURGE: selective burst-momentum on pump.fun bonding curves, paper only.
 // Mechanism (own implementation from a written spec): enter only when net SOL inflow is
-// accelerating with dispersed buyers and price pressing its recent high; start small
-// (~2% of equity, hard-capped, and never above the harness 1%-of-real-reserve order cap),
+// accelerating with dispersed buyers and price pressing its recent high; start tiny (0.055 SOL probe-ticket, never above the harness 1%-of-real-reserve cap),
 // pyramid only into strength near the peak while inflow stays positive (depth-capped),
 // bank partial trims at +15%/+35%/+80% instead of riding blindly toward graduation,
 // cut fast failures at -8%, trail winners, and run small pace-keeper probes so the
@@ -13,7 +12,7 @@ import { runBot, type OrderInput } from './vendor/makefun-bot.ts';
 
 const SOL = 1_000_000_000;
 // --- entry shape ---
-const INIT_TARGET = 0.04 * SOL;      // ~2.2% of 10 SOL equity
+const INIT_TARGET = 0.055 * SOL;      // ~2.2% of 10 SOL equity
 const INIT_CAP = 0.30 * SOL;         // hard cap on the first ticket
 const MIN_TICKET = 0.035 * SOL;      // below this the 1% depth cap makes it dust
 const PROBE_TICKET = 0.02 * SOL;     // pace-keeper probe (>= 0.01 RT minimum)
