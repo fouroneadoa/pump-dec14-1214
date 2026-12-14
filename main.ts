@@ -13,17 +13,17 @@ import { runBot, type OrderInput } from './vendor/makefun-bot.ts';
 
 const SOL = 1_000_000_000;
 // --- entry shape ---
-const INIT_TARGET = 0.22 * SOL;      // ~2.2% of 10 SOL equity
+const INIT_TARGET = 0.08 * SOL;      // ~2.2% of 10 SOL equity
 const INIT_CAP = 0.30 * SOL;         // hard cap on the first ticket
 const MIN_TICKET = 0.035 * SOL;      // below this the 1% depth cap makes it dust
 const PROBE_TICKET = 0.02 * SOL;     // pace-keeper probe (>= 0.01 RT minimum)
-const MIN_AGE_SLOTS = 25;            // let the first sniper churn settle
+const MIN_AGE_SLOTS = 50;            // let the first sniper churn settle
 const MAX_AGE_SLOTS = 30000;         // stale curves rarely restart cleanly
-const REAL_MIN = 10;                // SOL of real reserve: enough depth to exit
-const REAL_MAX = 58;                 // normal entries stay clear of graduation (85)
+const REAL_MIN = 16;                // SOL of real reserve: enough depth to exit
+const REAL_MAX = 56;                 // normal entries stay clear of graduation (85)
 const RIDE_REAL = 60;                // ride mode only from here, with banked trims
-const BURST_NET = 2.2;               // SOL net inflow over the burst window
-const BURST_BUYERS = 9;              // distinct buyers in the burst window
+const BURST_NET = 4.5;               // SOL net inflow over the burst window
+const BURST_BUYERS = 12;              // distinct buyers in the burst window
 const NEAR_HIGH = 0.90;              // price >= 90% of recent window high
 // --- position management ---
 const FAST_FAIL = 0.92;              // -8% fast-failure exit for dead entries
@@ -31,8 +31,8 @@ const FAST_FAIL_SLOTS = 45;
 const STOP = 0.79;                   // hard stop
 const MAX_COST = 0.62 * SOL;         // total cost ceiling per coin after pyramids
 const MAX_ADDS = 2;
-const TIME_STOP_SLOTS = 5200;        // ~35 min: dead money leaves
-const HARD_TIME_SLOTS = 11000;
+const TIME_STOP_SLOTS = 9000;        // ~35 min: dead money leaves
+const HARD_TIME_SLOTS = 17000;
 const COOLDOWN_SLOTS = 900;          // no instant re-entry after an exit
 const BUY_SLIP = 1200;
 const SELL_SLIP = 1800;
@@ -194,10 +194,10 @@ await runBot({
       if (!acted && held >= FAST_FAIL_SLOTS && ratio <= FAST_FAIL && p.peakRatio < 1.04) sellAll('fast-fail');
       if (!acted && held >= HARD_TIME_SLOTS) sellAll('hard-time');
       if (!acted && held >= TIME_STOP_SLOTS && ratio < 1.06) sellAll('time');
-      if (!acted && held >= 700 && ratio < 0.97 && recent.net < -0.9) sellAll('flow-out');
+      if (!acted && held >= 700 && ratio < 0.94 && recent.net < -1.4) sellAll('flow-out');
       // trailing stop once meaningfully green (tighter as the peak grows)
       if (!acted && p.peakRatio >= 1.18) {
-        const trail = p.peakRatio >= 2.2 ? 0.72 : p.peakRatio >= 1.6 ? 0.76 : p.peakRatio >= 1.35 ? 0.80 : 0.85;
+        const trail = p.peakRatio >= 2.2 ? 0.70 : p.peakRatio >= 1.6 ? 0.74 : p.peakRatio >= 1.35 ? 0.78 : 0.82;
         if (ratio <= p.peakRatio * trail) sellAll('trail');
       }
       // partial trims: bank spikes in steps
@@ -210,11 +210,11 @@ await runBot({
         }
       }
       // pyramid into strength: near peak price, inflow still positive, depth-capped
-      if (!acted && p.adds < MAX_ADDS && ratio >= 1.12 && c.price >= 0.90 * p.peakPrice
-          && recent.net > 0.45 && c.real >= REAL_MIN && c.real < 72
+      if (!acted && p.adds < MAX_ADDS && ratio >= (p.adds === 0 ? 1.18 : 1.40) && c.price >= 0.90 * p.peakPrice
+          && recent.net > 0.8 && c.real >= REAL_MIN && c.real < 72
           && Number(hold.cost_lamports) < MAX_COST && held >= 20) {
         const cap = Number(state.maxBuyLamports(mint));
-        const want = Math.min(p.adds === 0 ? 0.13 * SOL : 0.18 * SOL, MAX_COST - Number(hold.cost_lamports));
+        const want = Math.min(p.adds === 0 ? 0.15 * SOL : 0.22 * SOL, MAX_COST - Number(hold.cost_lamports));
         const amount = Math.min(want, cap * 0.72); // depth-cap: stay well inside 1% reserve
         if (amount >= 0.03 * SOL && pushBuy(mint, amount)) { p.adds++; p.lastOrderSlot = slot; }
       }
@@ -241,15 +241,15 @@ await runBot({
         const cool = exitedAt.get(mint);
         if (cool !== undefined && slot - cool < COOLDOWN_SLOTS) continue;
         if (c.real < REAL_MIN || c.real > REAL_MAX) continue;
-        const burst = flowStats(c, slot, 90);
-        const prior = flowStats(c, slot - 90, 180);
+        const burst = flowStats(c, slot, 60);
+        const prior = flowStats(c, slot - 60, 180);
         const hi = windowHigh(c, slot, 420);
         const ago = priceAgo(c, slot, 240);
         const rise = ago > 0 ? c.price / ago : 1;
         const nearHigh = hi > 0 && c.price >= NEAR_HIGH * hi;
         const accelerating = burst.net >= BURST_NET && burst.net >= 0.55 * Math.max(prior.net, 0);
         const dispersed = burst.buyers >= BURST_BUYERS && burst.buys >= burst.sells;
-        if (accelerating && dispersed && nearHigh && rise >= 1.08 && rise <= 2.6) {
+        if (accelerating && dispersed && nearHigh && rise >= 1.10 && rise <= 2.4) {
           const score = burst.net * Math.min(burst.buyers, 20) * Math.min(rise, 1.8);
           cands.push({ mint, score, probe: false });
         } else if (paceLagging && burst.net > 0.25 && burst.buyers >= 3 && nearHigh && c.real >= 2.2) {
