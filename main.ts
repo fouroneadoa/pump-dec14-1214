@@ -22,8 +22,8 @@ const MAX_AGE_SLOTS = 30000;         // stale curves rarely restart cleanly
 const REAL_MIN = 16;                // SOL of real reserve: enough depth to exit
 const REAL_MAX = 56;                 // normal entries stay clear of graduation (85)
 const RIDE_REAL = 60;                // ride mode only from here, with banked trims
-const BURST_NET = 4.5;               // SOL net inflow over the burst window
-const BURST_BUYERS = 12;              // distinct buyers in the burst window
+const BURST_NET = 5.5;               // SOL net inflow over the burst window
+const BURST_BUYERS = 13;              // distinct buyers in the burst window
 const NEAR_HIGH = 0.90;              // price >= 90% of recent window high
 // --- position management ---
 const FAST_FAIL = 0.94;              // -8% fast-failure exit for dead entries
