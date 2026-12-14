@@ -22,14 +22,14 @@ const MAX_AGE_SLOTS = 30000;         // stale curves rarely restart cleanly
 const REAL_MIN = 16;                // SOL of real reserve: enough depth to exit
 const REAL_MAX = 56;                 // normal entries stay clear of graduation (85)
 const RIDE_REAL = 60;                // ride mode only from here, with banked trims
-const BURST_NET = 5.5;               // SOL net inflow over the burst window
-const BURST_BUYERS = 13;              // distinct buyers in the burst window
+const BURST_NET = 4.5;               // SOL net inflow over the burst window
+const BURST_BUYERS = 12;              // distinct buyers in the burst window
 const NEAR_HIGH = 0.90;              // price >= 90% of recent window high
 // --- position management ---
 const FAST_FAIL = 0.94;              // -8% fast-failure exit for dead entries
 const FAST_FAIL_SLOTS = 35;
 const STOP = 0.84;                   // hard stop
-const MAX_COST = 0.70 * SOL;         // total cost ceiling per coin after pyramids
+const MAX_COST = 0.85 * SOL;         // total cost ceiling per coin after pyramids
 const MAX_ADDS = 2;
 const TIME_STOP_SLOTS = 9000;        // ~35 min: dead money leaves
 const HARD_TIME_SLOTS = 17000;
@@ -202,7 +202,7 @@ await runBot({
       }
       // partial trims: bank spikes in steps
       if (!acted) {
-        const trims: Array<[number, number]> = [[1.15, 0.30], [1.35, 0.40], [1.80, 0.50], [2.60, 0.60]];
+        const trims: Array<[number, number]> = [[1.25, 0.25], [1.55, 0.35], [2.20, 0.50], [3.20, 0.60]];
         while (p.trimStage < trims.length && ratio >= trims[p.trimStage][0]) {
           if (pushSell(mint, hold.token_amount, trims[p.trimStage][1])) { p.lastOrderSlot = slot; acted = true; }
           p.trimStage++;
@@ -214,7 +214,7 @@ await runBot({
           && recent.net > 0.8 && c.real >= REAL_MIN && c.real < 72
           && Number(hold.cost_lamports) < MAX_COST && held >= 20) {
         const cap = Number(state.maxBuyLamports(mint));
-        const want = Math.min(p.adds === 0 ? 0.17 * SOL : 0.26 * SOL, MAX_COST - Number(hold.cost_lamports));
+        const want = Math.min(p.adds === 0 ? 0.20 * SOL : 0.32 * SOL, MAX_COST - Number(hold.cost_lamports));
         const amount = Math.min(want, cap * 0.72); // depth-cap: stay well inside 1% reserve
         if (amount >= 0.03 * SOL && pushBuy(mint, amount)) { p.adds++; p.lastOrderSlot = slot; }
       }
