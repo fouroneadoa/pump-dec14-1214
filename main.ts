@@ -239,7 +239,8 @@ await runBot({
         if (age < MIN_AGE_SLOTS || age > MAX_AGE_SLOTS) continue;
         const cool = exitedAt.get(mint);
         if (cool !== undefined && slot - cool < COOLDOWN_SLOTS) continue;
-        if (c.real < REAL_MIN || c.real > REAL_MAX) continue;
+        if (c.real > REAL_MAX) continue;
+        if (c.real < REAL_MIN && !paceLagging) continue; // probes may use thinner curves
         const burst = flowStats(c, slot, 60);
         const prior = flowStats(c, slot - 60, 180);
         const hi = windowHigh(c, slot, 420);
